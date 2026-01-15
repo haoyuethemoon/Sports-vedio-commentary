@@ -1,0 +1,6 @@
+#embedding
+all-MiniLM-L6-v2/
+#选手介绍
+tennis player/
+*.pdf
+/test.py
