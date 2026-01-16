@@ -95,7 +95,7 @@ class PythonRAGAssistant:
             self.qa_chain = RetrievalQA.from_chain_type(
                 llm=llm,
                 chain_type="stuff",
-                retriever=self.qdrant.qdrant_retriever(),
+                retriever=self.qdrant.initial_qdrant_retriever(),
                 return_source_documents=True
             )
 
@@ -112,7 +112,7 @@ class PythonRAGAssistant:
 
         try:
             result = self.qa_chain.invoke({"query": question})
-            logger.info(str(result))
+            #logger.info(str(result))
             # 提取相关信息
             answer = result["result"]
             source_documents = result["source_documents"]

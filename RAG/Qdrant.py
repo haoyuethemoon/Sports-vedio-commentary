@@ -2,7 +2,7 @@ from qdrant_client import QdrantClient, models
 from langchain_qdrant import QdrantVectorStore
 from langchain_qdrant import RetrievalMode
 from Logger import logger
-from langchain.embeddings import HuggingFaceEmbeddings
+from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_core.documents import Document
 from environment import env
 
@@ -65,7 +65,7 @@ class QdrantDB:
         except Exception as e:
             self.logger.error(f"Qdrant初始化失败：{str(e)}")
 
-    def qdrant_retriever(self):
+    def initial_qdrant_retriever(self):
         '''
         LangChainQA链需要的retriever
         :return:
@@ -116,6 +116,7 @@ class QdrantDB:
             section_body += f". {section.page_content}"
             # 生成嵌入向量
             embed = self.embedding.embed_documents(section_body)
+            logger.info(str(embed))
             return embed
         except Exception as e:
             self.logger.error(f"embedding失败：{str(e)}，内容：{section_body}")
@@ -144,15 +145,17 @@ class QdrantDB:
         try:
             if self.check_collection_exist(self.collection_name):
                 #插入向量
-                self.client.upsert(
+                id_start = self.point_id
+                id_end = id_start + len(chunks)
+                self.vector_store.add_documents(documents=chunks,
+                                                ids=[id for id in range(id_start, id_end)])
+                #更新id
+                self.point_id = self.client.count(
                     collection_name=self.collection_name,
-                    points=self.create_qdrant_points(chunks)
-                )
-                env.update_env_variable("QDRANT_POINT_ID", self.point_id)
+                    exact=True
+                ).count
             else:
                 self.logger.error(f"{self.collection_name}不存在，请检查collection_name")
         except Exception as e:
             self.logger.error(f"插入向量失败：{str(e)}")
             self.point_id = env.qdrant_point_id
-
-    #def query_top_k_points(self, k:int , query_sentence):

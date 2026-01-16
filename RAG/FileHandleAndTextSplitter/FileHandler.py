@@ -7,6 +7,9 @@ from typing import List, Dict
 
 
 class FileLoader:
+    '''
+    处理从前端得到的文件，将文件格式、文件名、文件内容整合到一起
+    '''
     def __init__(self,logger=None):
         self.documents = []
         self.logger = logger
