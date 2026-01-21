@@ -1,6 +1,5 @@
 from qdrant_client import QdrantClient, models
-from langchain_qdrant import QdrantVectorStore
-from langchain_qdrant import RetrievalMode
+from langchain_qdrant import QdrantVectorStore, FastEmbedSparse, RetrievalMode
 from Logger import logger
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_core.documents import Document
@@ -21,8 +20,8 @@ class QdrantDB:
         self.client = None
         self.logger = logger
         self.collection_name = collection_name
-        self.point_id = 0
         self.embedding = None
+        self.sparse_embedding = None
         self.local_embedding_model_path = local_embedding_model_path
         self.vector_store = None
         self.init_qdrant()
@@ -41,6 +40,8 @@ class QdrantDB:
                 self.embedding = HuggingFaceEmbeddings(model_name="all-MiniLM-L6-v2",
                                                        model_kwargs={'device': 'cpu'},
                                                        encode_kwargs={'normalize_embeddings': True})
+            self.sparse_embedding = FastEmbedSparse(model_name="Qdrant/bm25")
+            self.logger.info("成功加载bm25模型")
 
             #连接Qdrant服务器
             self.client = QdrantClient(self.url)
@@ -48,22 +49,20 @@ class QdrantDB:
             #检查collection是否存在
             if not self.check_collection_exist(self.collection_name):
                 self.create_collection(collection_name=self.collection_name)
-            #初始化point id
-            self.point_id = self.client.count(
-                collection_name=self.collection_name,
-                exact=True
-            ).count
             self.logger.info("Qdrant初始化成功")
+
             #初始化langchain架构的vector_store
             self.vector_store = QdrantVectorStore(
                 client=self.client,
                 collection_name=self.collection_name,
                 embedding=self.embedding,
-                retrieval_mode=RetrievalMode.DENSE
+                sparse_embedding=self.sparse_embedding,
+                retrieval_mode=RetrievalMode.HYBRID
             )
             self.logger.info("Qdrant_Vector_Store初始化成功")
         except Exception as e:
             self.logger.error(f"Qdrant初始化失败：{str(e)}")
+            raise
 
     def initial_qdrant_retriever(self):
         '''
@@ -88,9 +87,12 @@ class QdrantDB:
                 self.logger.waring(f"{collection_name}集合已经存在")
             else:
                 self.client.create_collection(
-                    collection_name="tennis_player",
+                    collection_name=self.collection_name,
                     vectors_config=models.VectorParams(size=env.embedding_dimension,
                                                        distance=models.Distance.COSINE),
+                    sparse_vectors_config={
+                        "langchain-sparse": models.SparseVectorParams(index=None, modifier=None)
+                    }
                 )
                 self.logger.info(f"成功创建{collection_name}集合")
         except Exception as e:
@@ -145,15 +147,13 @@ class QdrantDB:
         try:
             if self.check_collection_exist(self.collection_name):
                 #插入向量
-                id_start = self.point_id
-                id_end = id_start + len(chunks)
-                self.vector_store.add_documents(documents=chunks,
-                                                ids=[id for id in range(id_start, id_end)])
-                #更新id
-                self.point_id = self.client.count(
+                id_start = self.client.count(
                     collection_name=self.collection_name,
                     exact=True
                 ).count
+                id_end = id_start + len(chunks)
+                self.vector_store.add_documents(documents=chunks,
+                                                ids=[id for id in range(id_start, id_end)])
             else:
                 self.logger.error(f"{self.collection_name}不存在，请检查collection_name")
         except Exception as e:

@@ -300,4 +300,19 @@ class MyTextSplitter:
                     )
                     documents.append(doc)
 
+        for doc in documents:
+            # 初始化一个用于存放元数据的字符串
+            metadata_str = ""
+            # 遍历元数据字典
+            for key, value in doc.metadata.items():
+                # 将 key 和 value 转换为字符串并拼接
+                # 注意处理 value 可能是列表、字典等情况，str() 通常能处理
+                metadata_str += f"{key}: {value} "
+
+                # 将元数据字符串和原始内容拼接
+            # 可以选择放在前面、后面或中间
+            enhanced_content = metadata_str + "\n\n" + doc.page_content
+
+            # 更新文档的 page_content
+            doc.page_content = enhanced_content
         return documents
