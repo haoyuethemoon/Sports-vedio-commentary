@@ -112,7 +112,7 @@ class PythonRAGAssistant:
 
         try:
             result = self.qa_chain.invoke({"query": question})
-            #logger.info(str(result))
+            logger.info(str(result))
             # 提取相关信息
             answer = result["result"]
             source_documents = result["source_documents"]
@@ -164,24 +164,24 @@ def create_streamlit_app():
     with st.sidebar:
         st.header("设置")
 
-        # API Key输入，默认值为从环境变量读取的值
-        qwen_api_key = st.text_input(
-            "请输入模型API Key",
-            type="password",
-            placeholder="sk-xxxxxxxxxxxxxxxx",
-            value=default_api_key  # 默认使用环境变量中的值
-        )
-
-        # 添加模型URL输入，默认使用环境变量中的值
-        qwen_model_url = st.text_input(
-            "请输入模型URL",
-            placeholder="例如: http://localhost:8000/v1 或官方API地址",
-            value=default_model_url,
-            help="可设置为本地部署的模型服务地址，如未设置将使用环境变量中的LLM_MODEL_URL或默认地址"
-        )
+        # # API Key输入，默认值为从环境变量读取的值
+        # qwen_api_key = st.text_input(
+        #     "请输入模型API Key",
+        #     type="password",
+        #     placeholder="sk-xxxxxxxxxxxxxxxx",
+        #     value=default_api_key  # 默认使用环境变量中的值
+        # )
+        #
+        # # 添加模型URL输入，默认使用环境变量中的值
+        # qwen_model_url = st.text_input(
+        #     "请输入模型URL",
+        #     placeholder="例如: http://localhost:8000/v1 或官方API地址",
+        #     value=default_model_url,
+        #     help="可设置为本地部署的模型服务地址，如未设置将使用环境变量中的LLM_MODEL_URL或默认地址"
+        # )
 
         # 初始化问答链，传递模型URL
-        st.session_state.rag_assistant.initialize_qa_chain(qwen_api_key, qwen_model_url)
+        st.session_state.rag_assistant.initialize_qa_chain(model_url=default_model_url)
 
         # PDF上传
         st.subheader("上传Python相关PDF文档")
@@ -195,7 +195,7 @@ def create_streamlit_app():
         # 处理按钮
         if st.button("处理文档"):
             # 如果界面中未输入API Key，但环境变量中有，则使用环境变量中的
-            if not qwen_api_key and default_api_key:
+            if default_api_key:
                 qwen_api_key = default_api_key
 
             if not qwen_api_key:

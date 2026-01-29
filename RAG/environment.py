@@ -24,13 +24,18 @@ class EnvironmentLoader:
         self.embedding_dimension = int(os.getenv("EMBEDDING_DIMENSION"))
         self.qdrant_url = os.getenv("QDRANT_URL")
         self.qdrant_collection_name = os.getenv("QDRANT_COLLECTION_NAME")
-        self.llm_model_name = os.getenv("LLM_MODEL_NAME", "qwen-max")
+        self.llm_model_name = os.getenv("LLM_MODEL_NAME")
         self.llm_model_url = os.getenv("LLM_MODEL_URL")
-        self.qdrant_point_id = int(os.getenv("QDRANT_POINT_ID"))
+        # self.qdrant_point_id = int(os.getenv("QDRANT_POINT_ID"))
 
         # 验证和日志输出
         if not self.qwen_api_key:
-            logger.warning("QWEN_API_KEY 环境变量未设置，将在Streamlit界面中提示用户输入")
+            logger.warning("API_KEY 环境变量未设置，请检查环境变量配置文件")
+            raise RuntimeError("API_KEY 环境变量未设置，请检查环境变量配置文件")
+
+        if not self.llm_model_name:
+            logger.error("LLM_MODEL_NAME 环境变量未设置，请检查环境变量配置文件")
+            raise RuntimeError("LLM_MODEL_NAME 环境变量未设置，请检查环境变量配置文件")
 
         if self.local_embedding_model_path:
             if os.path.exists(self.local_embedding_model_path):
@@ -41,13 +46,18 @@ class EnvironmentLoader:
             logger.warning("未在环境变量中找到本地嵌入模型路径(LOCAL_EMBEDDING_MODEL_PATH)")
 
         if not self.embedding_dimension:
-            logger.error("未设置embedding模型维度")
+            logger.error("EMBEDDING_DIMENSION 环境变量未设置，请检查环境变量配置文件")
+            raise RuntimeError("EMBEDDING_DIMENSION 环境变量未设置，请检查环境变量配置文件")
 
         if not self.qdrant_url:
-            logger.error("未设置qdrant数据库url(QDRANT_URL)")
+            logger.error("QDRANT_URL 环境变量未设置，请检查环境变量配置文件")
+            raise RuntimeError("QDRANT_URL 环境变量未设置，请检查环境变量配置文件")
 
         if not self.qdrant_collection_name:
-            logger.error("未设置qdrant集合名称(QDRANT_COLLECTION_NAME)")
+            logger.error("QDRANT_COLLECTION_NAME 环境变量未设置，请检查环境变量配置文件")
+            raise RuntimeError("QDRANT_COLLECTION_NAME 环境变量未设置，请检查环境变量配置文件")
+
+        logger.info("环境变量加载成功")
 
     def update_env_variable(self, key:str, value:str, env_file_path: str = ".env") -> bool:
         try:
