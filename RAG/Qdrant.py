@@ -1,7 +1,7 @@
 from qdrant_client import QdrantClient, models
-from langchain_qdrant import QdrantVectorStore, FastEmbedSparse, RetrievalMode
+from langchain_qdrant import QdrantVectorStore, RetrievalMode
 from Logger import logger
-from langchain_community.embeddings import HuggingFaceEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from EmbeddingModel.SPLADEEmbeddings import SPLADEEmbeddings
 from langchain_core.documents import Document
 from environment import env
@@ -61,7 +61,7 @@ class QdrantDB:
                 collection_name=self.collection_name,
                 embedding=self.embedding,
                 sparse_embedding=self.sparse_embedding,
-                retrieval_mode=RetrievalMode.SPARSE
+                retrieval_mode=RetrievalMode.HYBRID
             )
             self.logger.info("Qdrant_Vector_Store初始化成功")
         except Exception as e:
@@ -141,10 +141,10 @@ class QdrantDB:
             # 生成稠密和稀疏向量
             dense = self.embedding.embed_query(doc.page_content)
             sparse = self.sparse_embedding.embed_query(metadata)
-            # sparse = {
-            #     "indices": sparse.indices,  # list[int]
-            #     "values": sparse.values  # list[float]
-            # }
+            sparse = {
+                "indices": sparse.indices,  # list[int]
+                "values": sparse.values  # list[float]
+            }
             return dense, sparse
         except Exception as e:
             self.logger.error(f"embedding失败：{str(e)}，内容：{doc.page_content}，元数据：{doc.metadata}")

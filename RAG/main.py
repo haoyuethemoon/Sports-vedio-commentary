@@ -2,8 +2,8 @@ import os
 from FileHandleAndTextSplitter.FileHandler import FileLoader
 from Qdrant import QdrantDB
 import streamlit as st
-from langchain.chains import RetrievalQA
-from langchain.chat_models import ChatOpenAI
+from langchain_classic.chains import RetrievalQA
+from langchain_openai import ChatOpenAI
 from Logger import logger
 
 from FileHandleAndTextSplitter.MyTextSplitter import MyTextSplitter
@@ -112,7 +112,7 @@ class PythonRAGAssistant:
 
         try:
             result = self.qa_chain.invoke({"query": question})
-            logger.info(str(result))
+            logger.info(str(result["source_documents"]))
             # 提取相关信息
             answer = result["result"]
             source_documents = result["source_documents"]
@@ -231,8 +231,9 @@ def create_streamlit_app():
 
     # 问题输入框
     question = st.text_input(
-        "",
-        placeholder="例如：Python装饰器怎么用？"
+        "请输入问题",  # <-- 修改这里：给一个实际的标签名（对SEO和可访问性有好处）
+        placeholder="例如：Python装饰器怎么用？",
+        label_visibility="collapsed"  # <-- 添加这一行：在界面上隐藏标签，只保留输入框
     )
 
     # 提问按钮
